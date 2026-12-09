@@ -1,0 +1,36 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "f966008915f732847791c3424f04365defa38726",
+ "base": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala"
+ ],
+ "change_sha256": "9102e199bdfe5c87a8920ff4a00af644a018f636cb558789cfaca323ed99844f",
+ "questions": [
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+   "line": 208,
+   "exercise": "1.10",
+   "quote": "      when (memory.io.access)",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "memory.io.access (io.enable && (io.load || io.store) && !io.misaligned) is the exact condition indicating that the core is active and a valid, aligned memory transaction actually occurred on the data port.\nIf we used a different condition instead:\n\nUsing d.load || d.store ignores io.enable and !io.misaligned: during reset/halted states or when a load/store raises a misalignment exception (especially if checked outside when (!halts)), r.mem.valid would falsely report a memory access that was never issued to dmem.\nUsing memory.io.done (!io.access || io.dmem.resp.valid) would evaluate to true for non-memory instructions (like ALU or branch instructions), falsely setting r.mem.valid on instructions that never accessed memory."
+  },
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+   "line": 138,
+   "exercise": "1.6",
+   "quote": "  val raw_access_data = Wire(UInt(32.W))",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "val raw_access_data = Wire(UInt(32.W)) declares a 32-bit combinational wire to select the unmasked load or store data in the current cycle before masking it to the access size (size).\n\nIf it were written in a similar way instead:\n\nUsing a register (Reg(UInt(32.W))) instead of Wire would delay io.access_data by one clock cycle, causing the retire record to report stale data from the previous cycle instead of the value read or written by the retiring instruction.\nUsing a narrower width (such as UInt(8.W) or UInt(16.W)) would truncate the upper bits of halfword (lh/sh) or word (lw/sw) accesses before the when (size === ...) masking logic runs, corrupting io.access_data.\nUsing SInt(32.W) instead of UInt(32.W) would treat the value as signed rather than raw unsigned bits, violating the requirement that access_data holds the raw accessed bytes zero-extended to 32 bits without sign extension."
+  }
+ ],
+ "answered_at": "2026-12-09T15:33:09+0800"
+}

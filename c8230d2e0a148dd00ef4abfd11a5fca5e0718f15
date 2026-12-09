@@ -1,0 +1,23 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "c8230d2e0a148dd00ef4abfd11a5fca5e0718f15",
+ "base": "f966008915f732847791c3424f04365defa38726",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala"
+ ],
+ "change_sha256": "cd1a52cb8cfb2a8ef588900dd44b943585116c0fae63c8a74934047732324312",
+ "questions": [
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+   "line": 97,
+   "exercise": "1.2",
+   "quote": "  d.rd_source := Mux(d.load, RdSource.Load, Mux(d.jal || d.jalr, RdSource.Link, RdSource.Alu))",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "This line decides which data source provides the value written back to the destination register rd: RdSource.Load (load_value from data memory) for load instructions, RdSource.Link (pc + 4) for jal and jalr jump-and-link instructions, and RdSource.Alu (alu_result) for all other instructions (such as ALU operations).\n\nBecause this is a single-cycle core, its value matters in the same clock cycle in which the instruction is decoded and commits (write_back.io.commit is high and d.rd_write && d.rd =/= 0.U), when the selected value is latched into the register file at the end of that cycle and reported in the retire record.\n\nSignals that read it include write_back.io.rd_source (wired from d.rd_source in CPU.scala) and value inside WriteBack (which drives write_back.io.reg_wdata and write_back.io.retire_value)."
+  }
+ ],
+ "answered_at": "2026-12-09T16:13:50+0800"
+}

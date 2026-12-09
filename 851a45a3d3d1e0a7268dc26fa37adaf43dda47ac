@@ -1,0 +1,32 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "851a45a3d3d1e0a7268dc26fa37adaf43dda47ac",
+ "base": "f966008915f732847791c3424f04365defa38726",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala"
+ ],
+ "change_sha256": "a011b22cc5f3728fa8e9e3cb710a14262f8081e7c2b32b909e78c80c29094836",
+ "questions": [
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+   "line": 46,
+   "exercise": "1.7",
+   "quote": "    io.core.resp.valid := Mux1H(select, io.devices.map(_.resp.valid))",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "`Mux1H(select, io.devices.map(_.resp.valid))` uses the one-hot `select` vector to route `resp.valid` exclusively from the single target device whose address range matches the current request, ignoring the response signals of all unselected devices.\nIf it were written in a similar way instead:\n\n* Using a bitwise/logical OR across all devices (`io.devices.map(_.resp.valid).reduce(_ || _)`) would allow an unselected device (such as RAM or SimCtrl) with a high `resp.valid` to falsely assert `io.core.resp.valid` while the actually addressed device (such as UART with a full transmit FIFO) is still stalling (`resp.valid === false.B`). This makes `MemoryAccess` falsely see `done === true.B` and advance the PC prematurely without waiting, losing data.\n* Using a logical AND across all devices (`reduce(_ && _)`) would require every device to assert `resp.valid` simultaneously; since unselected devices receive `req.valid === false.B` and keep `resp.valid` low, `io.core.resp.valid` would remain permanently `false.B` and deadlock the core.\n* Connecting directly to one device (e.g., `io.devices(0).resp.valid`) would ignore the actual stall and completion timing of every other device on the bus."
+  },
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+   "line": 97,
+   "exercise": "1.2",
+   "quote": "  d.rd_source := Mux(d.load, RdSource.Load, Mux(d.jal || d.jalr, RdSource.Link, RdSource.Alu))",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "This line decides which data source provides the value written back to the destination register rd: RdSource.Load (load_value from data memory) for load instructions, RdSource.Link (pc + 4) for jal and jalr jump-and-link instructions, and RdSource.Alu (alu_result) for all other instructions (such as ALU operations). Because this is a single-cycle core, its value matters in the same clock cycle in which the instruction is decoded and commits (write_back.io.commit is high and d.rd_write && d.rd =/= 0.U), when the selected value is latched into the register file at the end of that cycle and reported in the retire record. Signals that read it include write_back.io.rd_source (wired from d.rd_source in CPU.scala) and value inside WriteBack (which drives write_back.io.reg_wdata and write_back.io.retire_value)."
+  }
+ ],
+ "answered_at": "2026-12-09T16:44:03+0800"
+}

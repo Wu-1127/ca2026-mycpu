@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "c087a964d627510de9b02efddb90d07ad258e4e2",
+ "base": "f8336838e2061abf0158b56ed862f86d8e932d7d",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "software/programs/quiz-arith/routines.S"
+ ],
+ "change_sha256": "4cabe3d37e744bce498d50a75efc7697674bcbddd583d4335ef8f3707af9b203",
+ "questions": [
+  {
+   "file": "software/programs/quiz-arith/routines.S",
+   "line": 16,
+   "exercise": null,
+   "quote": "    bltu a1, a0, 1f",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "In `quiz_mulu`, `bltu a1, a0, 1f` performs an unsigned comparison (`a1 < a0`) to ensure that the smaller of the two unsigned operands ends up in `a1`, which serves as the right-shifted loop control variable. When `a1` is already smaller than `a0`, it branches forward to `1:` to skip the three `mv` swap instructions; otherwise (`a1 >= a0`), it falls through to swap `a0` and `a1` so the smaller operand governs the loop iteration count.\n\nWithout this instruction:\n- **If `bltu a1, a0, 1f` alone is removed (leaving the swap unconditional):** Every call unconditionally executes the 3 swap instructions and puts the *larger* operand into `a1` whenever `a1 < a0`. On a single-cycle RV32I core (1 cycle per retired instruction), calls where `a1 < a0` cost **many more cycles**—3 extra cycles for the unconditional swap plus ~4–5 cycles for each additional loop iteration caused by shifting out the wider operand—while calls where `a1 >= a0` cost **1 fewer cycle** because the taken/not-taken branch itself is skipped.\n- **If the entire min-selection check and swap are removed:** Calls where `a0 >= a1` save **1 cycle** (skipping `bltu`), but calls where `a0 < a1` cost **more cycles** overall because the loop runs for the bit-length of the larger operand `a1` rather than the smaller operand `a0`."
+  },
+  {
+   "file": "software/programs/quiz-arith/routines.S",
+   "line": 101,
+   "exercise": null,
+   "quote": "    lui t1, 0x40000",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "In `quiz_isqrt`, `lui t1, 0x40000` initializes `t1` (`bit`) to `0x40000000` ($2^{30} = 1 \\ll 30$), which is the largest even power of two representable in a 32-bit unsigned integer. This starting bit mask allows the first loop (`1:`) to shift `t1` right by 2 bits at a time (`srli t1, t1, 2`) to skip leading zero pairs of `x` and locate the highest power of 4 less than or equal to `x` before running the digit-by-digit square-root loop (`2:`).\n\nWithout this instruction:\n- **If replaced by multi-instruction immediate construction to preserve correctness:** Constructing `0x40000000` without `lui` (for example, `li t1, 1` followed by `slli t1, t1, 30`) takes 2 instructions instead of 1, so every non-zero call would cost **1 more cycle** on a single-cycle RV32I core (where each retired instruction takes 1 cycle).\n- **If simply deleted:** Removing `lui t1, 0x40000` leaves `t1` holding whatever stale value was in `x6` at function entry, breaking correctness. Depending on that stale value, a call could cost **fewer cycles** (if `t1` happens to be `0` or smaller than `x`, skipping the leading-zero loop and running fewer or just 1 iteration of the main loop) or **more cycles** (if `t1` has bits set in bit 31 or higher than `x`, requiring extra `srli` iterations)."
+  }
+ ],
+ "answered_at": "2026-12-13T12:40:49+0800"
+}

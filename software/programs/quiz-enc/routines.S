@@ -50,24 +50,21 @@ quiz_mk_s:                      # a0 = funct3, a1 = rs1, a2 = rs2, a3 = imm (-20
 quiz_mk_b:                      # a0 = funct3, a1 = rs1, a2 = rs2, a3 = off (even, -4096 to 4094)
     srli t0, a3, 12
     slli t0, t0, 31
-    srli t1, a3, 5
-    andi t1, t1, 0x3f
-    slli t1, t1, 25
+    andi t1, a3, 0x7e0
+    or t1, t1, a2
+    slli t1, t1, 20
     andi t2, a3, 0x1e
     slli t2, t2, 7
-    srli t3, a3, 11
-    andi t3, t3, 1
-    slli t3, t3, 7
+    srli t3, a3, 4
+    andi t3, t3, 0x80
     slli a0, a0, 12
     slli a1, a1, 15
-    slli a2, a2, 20
     ori a0, a0, 0x63
     or a0, a0, t0
     or a0, a0, t1
     or a0, a0, t2
     or a0, a0, t3
     or a0, a0, a1
-    or a0, a0, a2
     ret
     .size quiz_mk_b, .-quiz_mk_b
 
@@ -75,23 +72,18 @@ quiz_mk_b:                      # a0 = funct3, a1 = rs1, a2 = rs2, a3 = off (eve
     .type quiz_mk_j, @function
 
 quiz_mk_j:                      # a0 = rd, a1 = off (even, -1048576 to 1048574)
-    srli t0, a1, 20
-    slli t0, t0, 31
-    srli t1, a1, 1
-    andi t1, t1, 0x3ff
-    slli t1, t1, 21
+    lui t0, 0x800ff
+    and t0, a1, t0
+    andi t1, a1, 0x7fe
+    slli t1, t1, 20
     srli t2, a1, 11
     andi t2, t2, 1
     slli t2, t2, 20
-    srli t3, a1, 12
-    andi t3, t3, 0xff
-    slli t3, t3, 12
     slli a0, a0, 7
     ori a0, a0, 0x6f
     or a0, a0, t0
     or a0, a0, t1
     or a0, a0, t2
-    or a0, a0, t3
     ret
     .size quiz_mk_j, .-quiz_mk_j
 

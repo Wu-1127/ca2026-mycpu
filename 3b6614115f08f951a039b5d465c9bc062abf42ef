@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "3b6614115f08f951a039b5d465c9bc062abf42ef",
+ "base": "d66a8f7579dc83ab8ee99b8f31961e70cd7253c4",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "software/programs/quiz-nn/routines.S"
+ ],
+ "change_sha256": "72910296ef14e350fac2517c718fb4c61d37617549b1b0c8c520a733d54b1327",
+ "questions": [
+  {
+   "file": "software/programs/quiz-nn/routines.S",
+   "line": 35,
+   "exercise": null,
+   "quote": "    lui t0, %hi(quiz_states)",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "In `quiz_slot`, `lui t0, %hi(quiz_states)` loads the upper 20 bits of the 32-bit global symbol address `quiz_states` (adjusted by the assembler/linker for sign-extension of the lower 12 bits) into bits `[31:12]` of `t0` (`x5`) while zeroing bits `[11:0]`. Paired with the immediately following `addi t0, t0, %lo(quiz_states)`, it materializes the full 32-bit base address of the global `quiz_states` array in `t0` so that the final `add a0, t0, a0` computes `quiz_states + 130 * i`.\n\nWithout this instruction:\n- **If replaced by an alternative instruction sequence to preserve correctness:** `la t0, quiz_states` expands to `auipc` + `addi`, also two instructions, so the cost would be **the same** (7 cycles). Building the address with `addi`/`slli`/`ori` steps or loading it from memory would cost **more cycles** (1 to 5 more per call on a single-cycle RV32I core where each retired instruction takes 1 cycle).\n- **If simply deleted:** Removing `lui t0, %hi(quiz_states)` cuts the dynamic instruction count from 7 to 6 (costing **1 fewer cycle** per call), but breaks the routine because `addi t0, t0, %lo(quiz_states)` would add `%lo(quiz_states)` to whatever stale value was in `t0` (`x5`) at function entry, returning an invalid pointer."
+  },
+  {
+   "file": "software/programs/quiz-nn/routines.S",
+   "line": 36,
+   "exercise": null,
+   "quote": "    addi t0, t0, %lo(quiz_states)",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "This instruction reads register `t0` (`x5`, which holds the upper 20 bits of the `quiz_states` address loaded by the preceding `lui` instruction), adds the sign-extended 12-bit relocation offset `%lo(quiz_states)`, and writes the resulting full 32-bit base address of `quiz_states` back to `t0` (`x5`).\n\nUnder the RISC-V calling convention (ABI):\n- **Caller-saved temporary registers:** `t0` (`x5`) (like `t1` and `a0`) is a caller-saved temporary register, so the callee (`quiz_slot`) is permitted to modify and overwrite `t0` in place without saving or restoring its prior value on the stack.\n- **Callee-saved registers, return value, and return address:** Because `quiz_slot` is a leaf routine without a stack frame, it must keep all callee-saved registers (`s0`–`s11`), `sp` (`x2`), `gp` (`x3`), `tp` (`x4`), and `ra` (`x1`) intact while delivering the final computed pointer (`quiz_states + 130 * i`) in `a0` (`x10`) before `ret` (`jalr x0, 0(ra)`)."
+  }
+ ],
+ "answered_at": "2026-12-13T15:04:38+0800"
+}

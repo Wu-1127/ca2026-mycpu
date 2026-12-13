@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "d66a8f7579dc83ab8ee99b8f31961e70cd7253c4",
+ "base": "c087a964d627510de9b02efddb90d07ad258e4e2",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "a8a229855a096da252bc0fcfdf3288e50a3ee7d006c9f583935b3128cbd7ba95",
+ "questions": [
+  {
+   "file": "software/programs/quiz-sine/routines.S",
+   "line": 24,
+   "exercise": null,
+   "quote": "    srli a0, a0, 16",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "In `quiz_f32_to_bf16`, `srli a0, a0, 16` performs an unsigned logical right shift by 16 bits after the round-to-nearest-even bias (`0x7FFF + bit16`) has been added to the 32-bit binary32 value. It drops the discarded lower 16 mantissa bits, aligns the rounded upper 16 bits (the BF16 sign, 8-bit exponent, and 7-bit mantissa) into bits `[15:0]`, and zero-fills the upper half `[31:16]` of the return register `a0`.\n\nWithout this instruction:\n- **If replaced by an alternative instruction sequence to preserve correctness:** Using an arithmetic right shift followed by a mask (`srai a0, a0, 16` plus `lui`/`addi`/`and` to clear sign-extended upper bits) or a shift loop requires additional instructions, so each call would cost **more cycles** (at least 3 more cycles using a register mask, or many more with a loop) on a single-cycle RV32I core where each retired instruction takes 1 cycle.\n- **If simply deleted:** Removing `srli a0, a0, 16` reduces the dynamic instruction count from 8 to 7 (costing **1 fewer cycle** per call), but produces a wrong result because the BF16 bits remain stranded in `[31:16]` while the unshifted lower 16 bits stay in `[15:0]`."
+  },
+  {
+   "file": "software/programs/quiz-sine/routines.S",
+   "line": 36,
+   "exercise": null,
+   "quote": "    xori a0, a0, 0x7ff",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "This instruction reads register `a0` (`x10`, which holds the masked 11-bit angle offset `p = angle & 0x7ff` in the range `1025..2047` along this path) and writes the bitwise-inverted result (`p ^ 0x7ff = 2047 - p`) back into `a0` (`x10`).\n\nUnder the RISC-V calling convention (ABI):\n- **Caller-saved and return-value registers:** `a0` (`x10`) is a caller-saved argument/return register (and `a1`, `t0` are also caller-saved), so the callee (`quiz_fold`) is free to overwrite `a0` in place without saving its original incoming value on the stack, provided it leaves the final folded magnitude `r` in `a0` (and the sign flag `neg` in `a1`) when returning.\n- **Callee-saved registers and return state:** Because `quiz_fold` is a leaf routine that uses no stack frame, it must preserve all callee-saved registers (`s0`–`s11`), `sp` (`x2`), `gp` (`x3`), `tp` (`x4`), and `ra` (`x1`) unchanged so `ret` (`jalr x0, 0(ra)`) returns cleanly to the caller."
+  }
+ ],
+ "answered_at": "2026-12-13T14:26:28+0800"
+}

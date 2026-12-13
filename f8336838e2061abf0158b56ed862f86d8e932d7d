@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "f8336838e2061abf0158b56ed862f86d8e932d7d",
+ "base": "f9edb09a210c49b72e9b9b740521abfafae996c6",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "software/programs/quiz-enc/routines.S"
+ ],
+ "change_sha256": "3cb7a90ad0a00bc99e1c0d7c1b8aee75a5c09c475e6735243f3e21ac41667cd7",
+ "questions": [
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 59,
+   "exercise": null,
+   "quote": "    andi t3, t3, 0x80",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "This instruction reads register t3 (x28, which holds the right-shifted offset from the preceding srli instruction) and writes the masked bit-7 result back to register t3 (x28).\n\nUnder the RISC-V calling convention (ABI):\n- Caller-saved vs. callee-saved registers: t3 (x28) is a caller-saved temporary register, so the callee (quiz_mk_b) is free to read and overwrite t3 in place without saving or restoring its previous value on the stack, while preserving all callee-saved registers (s0–s11, sp), and must not touch gp or tp.\n- Return value and return address: Because quiz_mk_b is a leaf routine that makes no function calls, it leaves ra (x1) and sp (x2) intact so ret (jalr x0, 0(ra)) returns cleanly to the caller with the encoded 32-bit B-type instruction in a0 (x10)."
+  },
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 55,
+   "exercise": null,
+   "quote": "    slli t1, t1, 20",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "In `quiz_mk_b`, `slli t1, t1, 20` shifts two pre-merged, non-overlapping fields in `t1` (`off[10:5]` in bits `[10:5]` and `rs2` in bits `[4:0]`) left by 20 bit positions in a single step, aligning `off[10:5]` to `w[30:25]` and `rs2` to `w[24:20]` of the B-type instruction format while zero-filling bits `[19:0]`.\n\nWithout this combined shift instruction:\n- **If replaced by separate shifts to preserve correctness:** Shifting `off[10:5]` and `rs2` independently (e.g., `srli`/`andi`/`slli 25` for `off[10:5]`, `slli a2, a2, 20` for `rs2`, plus an extra `or` to merge them) requires 2 additional instructions, so each call to `quiz_mk_b` would cost **2 more cycles** (20 cycles instead of 18 cycles on a single-cycle RV32I core where each instruction retires in 1 cycle).\n- **If simply deleted:** Removing it reduces the dynamic instruction count by 1 (costing **1 fewer cycle** per call), but breaks the routine because `off[10:5]` and `rs2` stay in bits `[10:0]` and corrupt `opcode`, `imm[11]`, and `imm[4:1]` when ORed into `a0`.\nRed into `a0`."
+  }
+ ],
+ "answered_at": "2026-12-13T11:58:13+0800"
+}

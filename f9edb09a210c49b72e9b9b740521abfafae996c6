@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "f9edb09a210c49b72e9b9b740521abfafae996c6",
+ "base": "851a45a3d3d1e0a7268dc26fa37adaf43dda47ac",
+ "upstream": "cac8a96ce4a35c8754f85b6d3858fe428bfb78c3",
+ "files": [
+  "software/programs/quiz-enc/routines.S"
+ ],
+ "change_sha256": "fadb0dfe4cc7f516a465a34cdfccb1cdf64e34fdc49afca7fa08a1d27cff77fd",
+ "questions": [
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 83,
+   "exercise": null,
+   "quote": "    srli t2, a1, 11",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "This instruction reads register `a1` (`x11`, which holds the second argument `off`) and writes the shifted result to register `t2` (`x7`).\n\nUnder the RISC-V calling convention (ABI):\n\n* Caller-saved vs. callee-saved registers: `t2` (`x7`) is a caller-saved temporary register (as is the argument register `a1`/`x11`), so the callee (`quiz_mk_j`) is free to clobber `t2` without saving and restoring its prior value on the stack, provided it does not modify any callee-saved registers (`s0`–`s11`, `sp`), and must not touch `gp` or `tp`.\n* Return address and return value: Because `quiz_mk_j` is a leaf routine that makes no nested calls, it leaves `ra` (`x1`) and `sp` (`x2`) intact so `ret` (`jalr x0, 0(ra)`) returns cleanly to the caller with the encoded instruction in `a0` (`x10`)."
+  },
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 16,
+   "exercise": null,
+   "quote": "quiz_mk_i:                       # a0 = opcode, a1 = funct3, a2 = rd, a3 = rs1, a4 = imm (12 bits)",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "`quiz_mk_i:` is an assembler label marking the function entry point rather than an executable instruction, so the label line itself reads and writes no registers; the comment on that line documents the five incoming argument registers (`a0`–`a4` / `x10`–`x14`) that the routine immediately reads and overwrites (`a1`–`a4` as scratch values, and `a0` for the final result).\n\nUnder the RISC-V calling convention (ABI), `quiz_mk_i` must follow these rules around its entry and exit:\n\n* Argument passing (`a0`–`a4` / `x10`–`x14`): The caller passes the five integer parameters in `a0` through `a4` (`opcode`, `funct3`, `rd`, `rs1`, `imm`) in order.\n* Caller-saved registers: `a0`–`a4` are caller-saved registers, so the callee (`quiz_mk_i`) is permitted to overwrite `a1`–`a4` in place without saving or restoring them on the stack.\n* Callee-saved registers (`s0`–`s11`, `sp`): The routine must preserve all callee-saved registers and must not touch `gp` or `tp`; since `quiz_mk_i` only uses `a0`–`a4`, it needs no stack prologue/epilogue.\n* Return value and return address: Before executing `ret` (`jalr x0, 0(ra)`), the routine must place the 32-bit encoded instruction return value in `a0` (`x10`) while leaving `ra` (`x1`) and `sp` (`x2`) unchanged."
+  }
+ ],
+ "answered_at": "2026-12-13T11:10:25+0800"
+}

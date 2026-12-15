@@ -1,0 +1,41 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "20ecda80b3a682186cf84760757ac4fe773429d7",
+ "base": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala",
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-enc/routines.S",
+  "software/programs/quiz-nn/routines.S",
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "c2fb41b543d8047511cceda42c33ccd9e831c88e5cea29dac7cdd7017dcf1e70",
+ "questions": [
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+   "line": 97,
+   "exercise": "1.2",
+   "quote": "  d.rd_source := Mux(d.load, RdSource.Load, Mux(d.jal || d.jalr, RdSource.Link, RdSource.Alu))",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "**Concrete Input & Produced Value:**\nFor a `jalr` instruction such as `jalr ra, 12(ra)` at `pc = 0x80000014` with `ra = 0x80000010` (or `0x23070267`, `jalr tp, 560(a4)`), `d.load` is `false` and `d.jal` is `false`, while `d.jalr` is `true`. Because of `d.jal || d.jalr`, this line selects `RdSource.Link` instead of falling through to `RdSource.Alu`, causing the writeback mux to write the link address `pc + 4 = 0x80000014 + 4 = 0x80000018` into `rd` (`ra`/`x1`).\n\n**Failing Tests & How They Fail:**\nIf the line omits `d.jalr` (for example, `Mux(d.load, RdSource.Load, Mux(d.jal, RdSource.Link, RdSource.Alu))`), two tests in Task 1 fail:\n1. **`T1DecodeSpec`:** Fails on `0x23070267` (`jalr tp, 560(a4)`), reporting `Observed: RdSource.Alu` instead of `Expected: RdSource.Link`.\n2. **`CoSimSpec`:** Fails on the `jalr ra, 12(ra)` instruction at `pc = 0x80000014` (with `ra = 0x80000010`) with a mismatch in the `rd` (`x1`/`ra`) writeback value: the core selects `RdSource.Alu` and writes the ALU sum `0x80000010 + 12 = 0x8000001c` into `ra`, whereas the golden model writes `pc + 4 = 0x80000018`."
+  },
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 78,
+   "exercise": null,
+   "quote": "    slli t1, t1, 20",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "In `quiz_mk_j`, `slli t1, t1, 20` aligns the 10-bit jump offset slice `off[10:1]` (previously isolated into bits `[10:1]` of `t1` by `andi t1, a1, 0x7fe`) with bits `[30:21]` of the RISC-V J-type (`jal`) instruction format, while zero-filling bits `[20:0]` so the subsequent `or` does not corrupt the `imm[11]`, `imm[19:12]`, `rd`, or `opcode` fields.\n\nWithout this instruction:\n- **If replaced by an alternative instruction sequence to preserve correctness:** Moving `off[10:1]` into bits `[30:21]` without a single 20-bit `slli` (for example, using two smaller shifts like `slli t1, t1, 10` twice or a bit-by-bit shift loop) requires additional instructions, so each call would cost **more cycles** (at least 1 more cycle with two shifts, or dozens more cycles with a loop) on a single-cycle RV32I core where each retired instruction takes 1 cycle.\n- **If simply deleted:** Removing `slli t1, t1, 20` reduces the dynamic instruction count of `quiz_mk_j` by 1 (costing **1 fewer cycle** per call), but produces an invalid `jal` encoding because `off[10:1]` remains in bits `[10:1]` (overlapping and corrupting `rd` in `[11:7]` and the `0x6f` opcode in `[6:0]` when ORed into `a0`) while bits `[30:21]` are left zero."
+  }
+ ],
+ "answered_at": "2026-12-15T09:31:19+0800"
+}

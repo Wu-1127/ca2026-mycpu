@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "3297329e9043095a02c34add29e1c81cdb5995eb",
+ "base": "20ecda80b3a682186cf84760757ac4fe773429d7",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Execute.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala"
+ ],
+ "change_sha256": "64d795114490d82c79e9fa7a95dbb4dcb4f98333b7680cc0262b30bb2b5becd9",
+ "questions": [
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+   "line": 175,
+   "exercise": "2.3",
+   "quote": "  val diff = (shifted - divisor)(31, 0)",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "`shifted` is 33 bits wide (`Cat(remainder, quotient(31))`) because the loop invariant only guarantees `remainder < divisor <= 2^32 - 1`, so shifting left by 1 and bringing down `quotient(31)` can reach up to `2^33 - 3`.\n\n`val diff = (shifted - divisor)(31, 0)` performs the subtraction at the full **33-bit** width (Chisel widens the 32-bit `divisor` to match `shifted`) and then slices the lower **32 bits** because `diff` is only selected when `fits` (`shifted >= divisor`) is true. By the invariant `remainder < divisor`, we know `shifted < 2 * divisor`, so whenever `shifted >= divisor`, the result satisfies `0 <= shifted - divisor < divisor <= 2^32 - 1`—meaning bit 32 is guaranteed to be `0` and the difference always fits in 32 bits (`remainder` and `trial_difference`).\n\nWhat would go wrong with similar alternatives:\n- **Subtracting at 32 bits (`shifted(31, 0) - divisor`) or keeping `shifted` 32 bits wide:** Whenever `remainder(31)` is `1` (so `shifted >= 2^32`), bit 32 is dropped before subtracting. That corrupts `fits` and produces the wrong remainder/quotient for large divisors (such as `divisor >= 2^31`).\n- **Omitting `(31, 0)`:** Leaving `diff` at 33 bits does not match the 32-bit width of `remainder` and `trial_difference`, carrying an unused MSB (and risking a wider-than-needed register or signal in `twoCycle` mode).\n- **Reversing the operands (`divisor - shifted`):** When `fits` is true, that would produce a negative (wrapped two's-complement) value instead of the true remainder `shifted - divisor`."
+  },
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala",
+   "line": 44,
+   "exercise": "2.2",
+   "quote": "  val bExt = Cat(bSigned && io.b(31), io.b).asSInt",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "**Concrete Input & Produced Value:**\nTake `io.op = MulOp.Mulh`, `io.a = 0x00000002` (`2`), and `io.b = 0xffffffff` (`-1`). Because `io.op === MulOp.Mulh`, `bSigned` is `true`, and `io.b(31)` is `1`.\n`bExt = Cat(bSigned && io.b(31), io.b).asSInt` sign-extends `io.b` to the 33-bit signed value `0x1ffffffff` (`-1`). Multiplied by `aExt = 0x000000002` (`2`), `product` is `0xfffffffffffffffe` (`-2`), so `io.result = product(63, 32)` produces `0xffffffff` (`-1`).\n\n(Similarly, for `MulOp.Mulhsu` or `MulOp.Mulhu` with `io.b(31) = 1`, `bSigned` is `false`, so this line zero-extends `io.b` to `+4294967295` instead of `-1`.)\n\n**Which Test Fails & How:**\nIf this line is wrong—for example, if it always zero-extends (`Cat(0.U(1.W), io.b).asSInt`) instead of sign-extending for `Mulh`, matching the `mulh-unsigned` mutant behavior in `Execute.scala`—then **`rv32um-mulh`** (`make test-riscv-tests` / `RiscvTestsSpec`) is confirmed to fail (`MutantSpec` verifies that `mulh-unsigned` fails `rv32um-mulh` and no other test). **`MulSpec`** (its corner cases and random tests) and **`T2ExecuteSpec`** (`\"should give every product in the cycle of the instruction\"`) will likewise fail whenever `mulh` runs with a negative `rs2`: for `a = 2`, `b = 0xffffffff`, `bExt` becomes `+4294967295` (`0x0ffffffff`), so `product` is `0x00000001fffffffe` and `io.result` returns `0x00000001` instead of the expected `0xffffffff`."
+  }
+ ],
+ "answered_at": "2026-12-17T13:59:50+0800"
+}

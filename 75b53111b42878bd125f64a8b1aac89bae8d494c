@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "75b53111b42878bd125f64a8b1aac89bae8d494c",
+ "base": "c445ac5932475877bb1c47cd7470e32c0887b754",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala"
+ ],
+ "change_sha256": "10e19efbf54eaa503a7faa38adbc454d47faefc8913f3b5da67dabe5f51610bd",
+ "questions": [
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+   "line": 376,
+   "exercise": "3.3",
+   "quote": "      msi_pending -> Msi.U(4.W),",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "`msi_pending -> Msi.U(4.W)` is placed **second** in the `PriorityMux`—after `mei_pending` and before `mti_pending`—to enforce the RISC-V Privileged Spec (§3.1.9) M-mode interrupt priority order: **MEI (11) > MSI (3) > MTI (7)**.\n\n- If it were ordered **before** `mei_pending`, a simultaneous external and software interrupt would wrongly report cause `3` (`MSI`) instead of `11` (`MEI`).\n- If it were ordered **after** `mti_pending`, a simultaneous software and timer interrupt would wrongly report cause `7` (`MTI`) instead of `3` (`MSI`).\n- The explicit **`4.W`** width matches `irq_cause` (`UInt(4.W)`), keeping every branch of the `PriorityMux` consistently sized to hold the largest interrupt code (`11`)."
+  },
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+   "line": 369,
+   "exercise": "3.3",
+   "quote": "  val mti_pending = mip(Mti) && mie(Mti)",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "This line decides whether the **machine timer interrupt (MTI, bit 7)** is both currently pending (`mip(Mti)`) and individually enabled (`mie(Mti)`).\n\nBecause `mip`, `mie`, and `mti_pending` are purely combinational (no register in between), its value matters in the **same clock cycle** it is computed.\n\nSignals that read it include **`wake`** (which combines `mei_pending || msi_pending || mti_pending` to drive `io.irq.wake` and `io.irq.valid`) and **`irq_cause`** (via the `PriorityMux` selecting the highest-priority interrupt cause)."
+  }
+ ],
+ "answered_at": "2026-12-17T19:29:08+0800"
+}

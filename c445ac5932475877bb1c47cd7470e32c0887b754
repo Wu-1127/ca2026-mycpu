@@ -1,0 +1,33 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "c445ac5932475877bb1c47cd7470e32c0887b754",
+ "base": "3297329e9043095a02c34add29e1c81cdb5995eb",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala"
+ ],
+ "change_sha256": "45fa7139857460891781f63a9cadfa68330dd968b44dc21bb74d4ebc3d71993c",
+ "questions": [
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+   "line": 202,
+   "exercise": "3.10",
+   "quote": "    wfi_mip := csr.io.mip",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "`wfi_mip := csr.io.mip` is gated by `when (wfi_active && !wfi_waiting)` so it captures `csr.io.mip` only on the first cycle the `wfi` reaches commit and starts waiting—not on subsequent waiting cycles.\n\nIf it were written without `!wfi_waiting` (e.g., `when (wfi_active) { wfi_mip := csr.io.mip }`, or unconditionally every cycle), `wfi_mip` would keep getting overwritten while the `wfi` stalls. When the waking interrupt finally arrives, `wfi_mip` would hold the new `mip` (with the pending bit set) instead of the `mip` from before the wait, so the `wfi`'s retire record (`Mux(wfi_waiting, wfi_mip, csr.io.mip)`) would report the wrong `mip` value."
+  },
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+   "line": 102,
+   "exercise": "3.6",
+   "quote": "    mtimecmp := Cat(wdata, mtimecmp(31, 0))",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "When a full-word write targets the upper half of `mtimecmp` (`MtimecmpHi`), this line decides the next 64-bit value of `mtimecmp` by replacing its upper 32 bits (`bits [63:32]`) with `wdata` while preserving its existing lower 32 bits (`mtimecmp(31, 0)`).\n\nBecause `mtimecmp` is a synchronous register, the updated value takes effect on the rising edge at the end of the write cycle and matters starting in the **next clock cycle**.\n\nA signal that reads it is **`io.mtip`** (which evaluates the unsigned 64-bit comparison `mtime >= mtimecmp`)."
+  }
+ ],
+ "answered_at": "2026-12-17T19:07:05+0800"
+}

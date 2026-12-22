@@ -1,0 +1,48 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "5bbb855ba6a63657d493c1813965a6f7b0fb50de",
+ "base": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Execute.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-enc/routines.S",
+  "software/programs/quiz-nn/routines.S",
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "f6110d6e29e6c4bef52a6d69c070bf1a22afc2aeb2745e1de13c8ae2d4d6f8b2",
+ "questions": [
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+   "line": 181,
+   "exercise": "2.1",
+   "quote": "      Kind.Ecall -> alu.copy(ecall = true),",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "This line defines the control signals for an ECALL instruction by copying the default ALU control bundle and setting the ecall flag to true, keeping register write disabled. Its value matters in the clock cycle when an ECALL instruction is decoded and retired/executed, so the core knows the instruction is an environment call (system call/trap). The decoded ecall control signal (such as io.ecall / ctrl.ecall) reads it."
+  },
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+   "line": 136,
+   "exercise": "1.6",
+   "quote": "  io.dmem.req.valid := io.access",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "Writing io.dmem.req.valid := io.access reuses the exact gated condition io.enable && (io.load || io.store) && !io.misaligned, guaranteeing the memory port only sees a request in the exact cycles this instruction has a valid, aligned access to make. If it were written as just (io.load || io.store) without io.enable or !io.misaligned, it would issue stray memory requests when the instruction is disabled or when the address is misaligned (causing wrong memory side effects or traps). If it were tied to io.done instead, it would assert on non-memory instructions or wait for a response before sending the request."
+  }
+ ],
+ "answered_at": "2026-12-22T17:14:15+0800"
+}

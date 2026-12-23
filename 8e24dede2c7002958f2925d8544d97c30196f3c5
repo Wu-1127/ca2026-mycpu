@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "8e24dede2c7002958f2925d8544d97c30196f3c5",
+ "base": "5bbb855ba6a63657d493c1813965a6f7b0fb50de",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Hazard.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Stage.scala"
+ ],
+ "change_sha256": "8635b42f524a6daa08d3146804f432328d3d0256253e7b731333035cd2a56b54",
+ "questions": [
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+   "line": 406,
+   "exercise": "4.5",
+   "quote": "  mem_free := !mem.valid || completes || take_interrupt",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "One input where this line matters is when MEM holds a valid instruction that is waiting on a multi-cycle data memory access (mem.valid = true, memory.io.done = false, completes = false) and no interrupt is taken (take_interrupt = false). In that cycle mem_free evaluates to false, so the EX/MEM stage register holds the waiting instruction and EX is prevented from overwriting it (ex_free stays false when ex.valid is true). If mem_free were wrongly true (for example, ignoring completes), the waiting load or store would be overwritten before its response arrived, causing data-wait and memory-latency tests (such as the D_WAIT / WaitStates simulation or CounterSpec/Memory tests) to fail with lost instructions, wrong register values, or mismatched retire/counter results."
+  },
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/Hazard.scala",
+   "line": 80,
+   "exercise": "4.2",
+   "quote": "      reads(io.ex) || reads(io.mem)",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "One input where this line matters is in the Stall variant when ID holds a valid consumer reading register x1 (io.id.valid = true, uses_rs1 = true, rs1 = 1) and MEM holds an older producer writing x1 (io.mem.valid = true, writes = true, rd = 1), while EX does not write x1 (reads(io.ex) = false, reads(io.mem) = true). In this cycle the line evaluates to true, so io.stall asserts and holds the consumer in ID for one more cycle until the producer reaches WB and writes back to the register file (which uses write-through to ID). If this line were wrong (for example, omitting reads(io.mem)), the Stall variant would let the consumer leave ID before x1 is written back and read a stale register value. HazardSpec (and Stall-variant ISA/functional tests) would fail due to wrong stall counts or incorrect execution results."
+  }
+ ],
+ "answered_at": "2026-12-24T02:01:36+0800"
+}

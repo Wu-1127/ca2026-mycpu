@@ -60,7 +60,18 @@ object Stage {
     // what a stall and a cancellation that meet require (work it out in handout §T4.1; `StageSpec`
     // checks it). A flush bubble is counted as a flush (its `bubble` is `flushEvent`). `bits` of
     // a bubble mean nothing (bootcamp 5.6, `Stage`).
-    ?
+    when (flush)
+    {
+      val flushed = Wire(chiselTypeOf(next))
+      flushed := 0.U.asTypeOf(flushed)
+      flushed.valid := false.B
+      flushed.bubble := flushEvent
+      r := flushed
+    }
+    .elsewhen (enable)
+    {
+      r := next
+    }
     r
   }
 }

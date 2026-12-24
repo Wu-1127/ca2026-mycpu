@@ -1,0 +1,1 @@
+AAAAAAAAAA store-ram-vs-putc ok

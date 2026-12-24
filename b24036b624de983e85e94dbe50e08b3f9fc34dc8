@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "P76141615",
+ "email": "aa0976329615@gmail.com",
+ "head": "b24036b624de983e85e94dbe50e08b3f9fc34dc8",
+ "base": "8e24dede2c7002958f2925d8544d97c30196f3c5",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteChecker.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteSlave.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteXbar.scala",
+  "5-soc/src/main/scala/mycpu/soc/Vga.scala"
+ ],
+ "change_sha256": "67a1b08d2de836e60b93db0e908129a2157fb86ee2e73d9aea2c6cbaad9fa380",
+ "questions": [
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+   "line": 113,
+   "exercise": "5.1",
+   "quote": "  io.axi.ar.valid := live && (start_read || ar_wait)",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "Input: A read starts on cycle t (live = 1, start_read = 1, ar_wait = 0) and the slave keeps ARREADY = 0 on cycle t. On cycle t, this line produces io.axi.ar.valid = 1, so ar_wait becomes 1 on cycle t+1. On cycle t+1 (live = 1, start_read = 0, ar_wait = 1), this line keeps io.axi.ar.valid = 1 even though start_read is now 0, holding ARVALID high until ARREADY arrives. (When reset is asserted, live = 0 forces io.axi.ar.valid = 0 regardless of start_read or ar_wait.)\n\nFailure if wrong: If ar_wait were dropped (like the drop-awvalid mutant), ARVALID would fall on cycle t+1 before ARREADY was high. Axi4LiteMasterSpec (and the Axi4LiteChecker protocol monitor on the master interface) would fail with the handshake assertion \"AXI4-Lite: ARVALID fell before ARREADY\", stopping the simulation with exit code 3."
+  },
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Vga.scala",
+   "line": 220,
+   "exercise": "5.7",
+   "quote": "  pixel_index := (pixel_word >> (pixel_lane ## 0.U(2.W)))(3, 0)",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "What it decides: It selects the 4-bit palette index for the current pixel from the 32-bit `pixel_word` fetched from the framebuffer. Since each 32-bit word packs eight 4-bit pixels with lane 0 in bits [3:0], appending `0.U(2.W)` multiplies `pixel_lane` by 4 (shifting right by `4 * pixel_lane` bits), and `(3, 0)` extracts that pixel's 4-bit color index.\n\nWhen its value matters: It matters during the pixel period immediately after the `tick` cycle in which `pixel_word` and `pixel_lane` were latched (specifically, when `io.video.active` and `enable` are high and the video output is sampled on `tick`). Because `hsync`, `vsync`, `active`, `x`, and `y` are also registered with `RegEnable(..., tick)`, this keeps `pixel_index` aligned with those outputs to the exact same pixel.\n\nSignal that reads it: `shown_index` (which equals `pixel_index` when `pixelShift == 0`, or registers it further for negative tests), which is then used to index `palette(shown_index)` to drive `io.video.rgb`."
+  }
+ ],
+ "answered_at": "2026-12-25T01:28:05+0800"
+}

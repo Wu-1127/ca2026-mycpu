@@ -28,3 +28,4 @@ claudedocs/
 
 # Agent worktrees
 /.claude/
+golden/

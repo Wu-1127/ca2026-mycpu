@@ -45,4 +45,6 @@ struct nn_model {
     const uint32_t *checksums;
 };
 
+void nn_fully_connected(const struct nn_layer *l, const int8_t *x, int8_t *y);
+
 #endif

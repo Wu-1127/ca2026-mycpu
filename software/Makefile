@@ -7,6 +7,7 @@
 #   make check-identical  the two platforms' ELFs differ only in the platform slot
 #   make check-qr         the QR encoder against qrencode (84 symbols)
 #   make check-duremark   the DureMark checksum against a host build
+#   make nn-host          the neural network layers against golden/, on this computer
 #   make boot             the boot ROM image of the SoC (T5-05)
 #   make clean
 #
@@ -58,6 +59,11 @@ VGATEST_FRAMES ?=
 PHONE_SCRIPTED ?=
 PYTHON         ?= python3
 
+# Neural network programs (nn-*): the kernels, ref (direct) or opt (fast), and
+# the number of test inputs to run (default: all four).
+NN_KERNEL ?= opt
+NN_INPUTS ?=
+
 # The student's configuration (EX-08): register maps and event IDs as -D flags (both platforms,
 # so that the code VER-06 measures stays the same on both; rv32emu touches neither device).
 include ../sim/student.mk
@@ -83,6 +89,10 @@ $(error QR_STYLE must be all or one of: $(QR_STYLES); not '$(QR_STYLE)')
 endif
 ifneq ($(filter-out 0 1,$(QR_MUTANT)),)
 $(error QR_MUTANT must be 0 or 1, not '$(QR_MUTANT)')
+endif
+
+ifeq ($(filter $(NN_KERNEL),ref opt),)
+$(error NN_KERNEL must be ref or opt, not '$(NN_KERNEL)')
 endif
 
 HAS_ZICSR := $(if $(or $(findstring _zicsr,$(ARCH)),$(filter rv32g%,$(ARCH))),y)
@@ -132,11 +142,16 @@ CFLAGS_nyancat    := $(if $(NYAN_FRAMES),-DNYAN_FRAMES=$(NYAN_FRAMES)) $(if $(NY
 CFLAGS_vgatest    := $(if $(VGATEST_FRAMES),-DVGATEST_FRAMES=$(VGATEST_FRAMES))
 CFLAGS_phone      := $(if $(filter-out 0,$(PHONE_SCRIPTED)),-DPHONE_SCRIPTED)
 
+CFLAGS_nn-ad      := -Inn -DNN_KERNEL_$(NN_KERNEL) $(if $(NN_INPUTS),-DNN_INPUTS=$(NN_INPUTS))
+
 # Sources that a program takes from another program's directory: they are
 # compiled again, with this program's flags, into this program's objects,
 # each named <its directory>-<its name>.o. SHARED_CFLAGS_<program>_<dir> adds
 # flags to the sources it takes from directory <dir>.
 SHARED_SRCS_qrcode-vga := programs/qrcode/qr.c
+
+# The neural network programs: the layers and the model of tools/convert.py.
+SHARED_SRCS_nn-ad := nn/fc.c nn/models/ad01_int8.c
 
 # The quiz programs share the harness's ABI check, software/quiz/abi.c.
 SHARED_SRCS_quiz-arith := quiz/abi.c
@@ -184,7 +199,7 @@ objs_of = $(patsubst %.S,$(OBJ)/$(1)/%.o,$(patsubst %.c,$(OBJ)/$(1)/%.o,\
           $(foreach s,$(SHARED_SRCS_$(1)),$(call shared_obj,$(1),$(s)))
 
 .PHONY: all clean check-rv32emu check-no-m check-identical check-qr \
-        check-duremark FORCE $(PROGRAMS)
+        check-duremark nn-host FORCE $(PROGRAMS)
 .DEFAULT_GOAL := all
 
 all: $(PROGRAMS)
@@ -318,6 +333,16 @@ check-qr:
 check-duremark:
 	$(MAKE) PLATFORM=rv32emu ARCH=$(ARCH) duremark
 	scripts/check-duremark.sh $(HOSTCC) $(RV32EMU) $(BUILD)/sw/rv32emu/$(ARCH)/duremark.elf
+
+# Every layer output of both kernels against golden/ (tools/golden.py), natively.
+NN_HOST_SRCS := nn/host.c nn/fc.c nn/models/ad01_int8.c
+nn-host:
+	@mkdir -p $(BUILD)/nn
+	@for k in ref opt; do \
+	    $(HOSTCC) -O2 -Wall -Wextra -Inn -DNN_KERNEL_$$k -o $(BUILD)/nn/host-$$k $(NN_HOST_SRCS) || exit 1; \
+	    echo "  NN-HOST  $$k"; \
+	    (cd .. && $(abspath $(BUILD))/nn/host-$$k) || exit 1; \
+	done
 
 clean:
 	rm -rf $(BUILD)/sw

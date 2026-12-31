@@ -49,3 +49,4 @@ quiz-sine  user     T1
 quiz-nn    user     T1
 quiz-enc   user     T1
 store-ram-vs-putc  privileged  T5
+nn-ad privileged T5
